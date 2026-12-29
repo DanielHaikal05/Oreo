@@ -87,7 +87,7 @@ class Motor_controller(Node):
         self.acceptable_vel_error = 0.05
         t = time()
         self.update_time = np.array([t, t, t])
-        self.t_settling = 0.2
+        self.t_settling = 1
         self.reset_vel_error = 5
         self.acc_threshold = 60
         self.min_duty_step = 0.001
@@ -223,6 +223,8 @@ def main(args=None):
         motor_sleep(node=node)
         node.destroy_node()
         rclpy.shutdown()
+        m1p.close(); m2p.close(); m3p.close()
+        m1n.close(); m2n.close(); m3n.close()
 
 if __name__ == '__main__':
     main()

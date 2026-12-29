@@ -44,7 +44,7 @@ cd ~/Oreo
 ./ros shell
 ```
 ```
-ros2 run motor_control motor_state.py & ros2 run motor_control motor_control.py
+ros2 run motor_control motor_state & ros2 run motor_control motor_control
 ```
 
 
@@ -53,5 +53,5 @@ ros2 run motor_control motor_state.py & ros2 run motor_control motor_control.py
 
 ```
 cd ~/Oreo
-ros2 run motor_control joint_state_plotter.py
+ros2 run motor_control joint_state_plotter
 ```
