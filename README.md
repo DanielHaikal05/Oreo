@@ -9,7 +9,7 @@ Source code for control of the 3-wheeled omnidirectional robot. Current features
 
 ```
 cd ~/Oreo
-ros2 run gogo_keyboard ros_node & ros2 run motor_control keyboard_listener.py
+ros2 run gogo_keyboard ros_node & ros2 run motor_control keyboard_listener
 ```
 
 
