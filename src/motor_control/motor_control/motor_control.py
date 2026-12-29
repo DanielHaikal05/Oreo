@@ -73,7 +73,7 @@ class Motor_controller(Node):
         self.cmd_sub = self.create_subscription(String, '/motor_cmd', self.motor_command, 10)
         self.state_sub = self.create_subscription(JointState, '/joint_state', self.update_state, 10)
         self.vel_sub = self.create_subscription(Float32, '/wheel_vel', self.update_wheel_vel, 10)
-        self.feedback_timer = self.create_timer(0.02, self.feedback2)
+        self.feedback_timer = self.create_timer(0.02, self.feedback)
 
         self.current_cmd = 'Sleep'
         self.prev_cmd = 'Sleep'
@@ -85,6 +85,9 @@ class Motor_controller(Node):
         self.error = np.array([0.0, 0.0, 0.0])
 
         self.acceptable_vel_error = 0.05
+        t = time()
+        self.update_time = np.array([t, t, t])
+        self.t_settling = 0.2
         self.reset_vel_error = 5
         self.acc_threshold = 60
         self.min_duty_step = 0.001
@@ -156,9 +159,11 @@ class Motor_controller(Node):
                 self.duty[i] = 0
                 continue
 
-            if abs(self.x[i,2]) > self.acc_threshold or abs(error[i]) < self.acceptable_vel_error:
-                if abs(self.x[i,2]) > self.acc_threshold:
-                    self.get_logger().warning("Waiting for acceleation to settle")
+            t = time()
+            elapsed = self.update_time[i] - t
+            if elapsed > self.t_settling or abs(error[i]) < self.acceptable_vel_error:
+                if elapsed > self.t_settling:
+                    self.get_logger().warning("Waiting for response to settle")
                 else:
                     self.get_logger().warning("Velocity error deemed acceptable")
                 continue
@@ -168,6 +173,7 @@ class Motor_controller(Node):
 
             self.d_duty[i] = max(self.d_duty[i] / 2, self.min_duty_step)
             self.duty[i] += np.sign(error[i]) * self.d_duty[i]
+            self.update_time[i] = t
         
         self.duty = np.clip(self.duty, -1.0, 1.0)
         set_duty_cycles(self, self.duty)
