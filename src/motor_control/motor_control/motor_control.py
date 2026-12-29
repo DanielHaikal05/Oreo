@@ -160,7 +160,7 @@ class Motor_controller(Node):
                 continue
 
             t = time()
-            elapsed = self.update_time[i] - t
+            elapsed = t - self.update_time[i]
             if elapsed < self.t_settling or abs(error[i]) < self.acceptable_vel_error:
                 if elapsed < self.t_settling:
                     self.get_logger().warning("Waiting for response to settle")
