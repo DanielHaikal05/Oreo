@@ -161,8 +161,8 @@ class Motor_controller(Node):
 
             t = time()
             elapsed = self.update_time[i] - t
-            if elapsed > self.t_settling or abs(error[i]) < self.acceptable_vel_error:
-                if elapsed > self.t_settling:
+            if elapsed < self.t_settling or abs(error[i]) < self.acceptable_vel_error:
+                if elapsed < self.t_settling:
                     self.get_logger().warning("Waiting for response to settle")
                 else:
                     self.get_logger().warning("Velocity error deemed acceptable")
