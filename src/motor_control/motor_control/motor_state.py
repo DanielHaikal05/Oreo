@@ -179,7 +179,7 @@ class Motor_state(Node):
         self.x[:,0] += dx
         self.x[:,1] = dx / 0.01
 
-        self.running_count = np.zeros((1,3), dtype=int)
+        self.running_count = np.zeros((3,), dtype=int)
         self.publish_joint_state()
 
     def publish_joint_state(self):
