@@ -157,7 +157,7 @@ class Motor_state(Node):
         self.x[m][2] = (self.x[m][1] - v) / dt
 
     def update_counts(self, m, c, s):
-        self.edge_count += 1
+        self.edge_count[m][c] += 1
         if self.encoders[m][c] == s:
             self.get_logger().warning("Called read_encoder with no change")
             return
@@ -169,15 +169,17 @@ class Motor_state(Node):
         if direction == 0: 
             self.get_logger().error(f"Invalid transition: {self.encoders[m]} --> {encoder_reading[m]}") 
             return
-
+        self.encoders[m] = encoder_reading[m]
         self.running_count[m] += direction
 
     def velocity_callback(self):
+        self.t = np.concatenate((self.t[:,1:], np.ones(3,1)*monotonic()))
+
         dx = self.running_count * RAD_PER_EDGE
         self.x[:,0] += dx
         self.x[:,1] = dx / 0.01
 
-        self.running_count = np.zeros((1,3), type=int)
+        self.running_count = np.zeros((1,3), dtype=int)
         self.publish_joint_state()
 
     def publish_joint_state(self):
