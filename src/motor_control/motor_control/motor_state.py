@@ -18,6 +18,7 @@ e31 = DigitalInputDevice(9)
 e32 = DigitalInputDevice(10)
 
 GEAR_RATIO = 91
+RAD_PER_EDGE = 2 * pi / (11 * 4 * GEAR_RATIO)
 
 def encoders_status():
     return np.array([[e11.is_active, e12.is_active], [e21.is_active, e22.is_active], [e31.is_active, e32.is_active]])
@@ -38,7 +39,7 @@ class Motor_state(Node):
     def __init__(self):
         super().__init__('motor_state')
         self.timeout_timer = self.create_timer(1, self.detect_timeout)
-        self.pub_timer = self.create_timer(0.01, self.publish_joint_state)
+        self.pub_timer = self.create_timer(0.01, self.velocity_callback)
         self.pub = self.create_publisher(JointState, '/joint_state', 10)
         self.edge_pub = self.create_publisher(Float32MultiArray, '/edge_counts', 10)
         
@@ -55,27 +56,28 @@ class Motor_state(Node):
 
         self.edge_count = np.zeros((3,2), dtype=int)
         self.edges = np.zeros((3,25), dtype=int)
+        self.running_count = np.zeros((1,3), dtype=int)
         
         self.t = np.ones((3,25), dtype=object) * monotonic()
 
 
-        e11.when_activated   = lambda: self.read_encoder(0, 0, 1)
-        e11.when_deactivated = lambda: self.read_encoder(0, 0, 0)
+        e11.when_activated   = lambda: self.update_counts(0, 0, 1)
+        e11.when_deactivated = lambda: self.update_counts(0, 0, 0)
 
-        e12.when_activated   = lambda: self.read_encoder(0, 1, 1)
-        e12.when_deactivated = lambda: self.read_encoder(0, 1, 0)
+        e12.when_activated   = lambda: self.update_counts(0, 1, 1)
+        e12.when_deactivated = lambda: self.update_counts(0, 1, 0)
 
-        e21.when_activated   = lambda: self.read_encoder(1, 0, 1)
-        e21.when_deactivated = lambda: self.read_encoder(1, 0, 0)
+        e21.when_activated   = lambda: self.update_counts(1, 0, 1)
+        e21.when_deactivated = lambda: self.update_counts(1, 0, 0)
 
-        e22.when_activated   = lambda: self.read_encoder(1, 1, 1)
-        e22.when_deactivated = lambda: self.read_encoder(1, 1, 0)
+        e22.when_activated   = lambda: self.update_counts(1, 1, 1)
+        e22.when_deactivated = lambda: self.update_counts(1, 1, 0)
 
-        e31.when_activated   = lambda: self.read_encoder(2, 0, 1)
-        e31.when_deactivated = lambda: self.read_encoder(2, 0, 0)
+        e31.when_activated   = lambda: self.update_counts(2, 0, 1)
+        e31.when_deactivated = lambda: self.update_counts(2, 0, 0)
 
-        e32.when_activated   = lambda: self.read_encoder(2, 1, 1)
-        e32.when_deactivated = lambda: self.read_encoder(2, 1, 0)
+        e32.when_activated   = lambda: self.update_counts(2, 1, 1)
+        e32.when_deactivated = lambda: self.update_counts(2, 1, 0)
     
     def read_encoder1(self, m, c, s):
         self.edge_count[m][c] +=1
@@ -154,6 +156,29 @@ class Motor_state(Node):
         self.x[m][1] = (2*pi/11) * (dx/dt) * (1/GEAR_RATIO) * (1/4)
         self.x[m][2] = (self.x[m][1] - v) / dt
 
+    def update_counts(self, m, c, s):
+        self.edge_count += 1
+        if self.encoders[m][c] == s:
+            self.get_logger().warning("Called read_encoder with no change")
+            return
+
+        encoder_reading = self.encoders.copy()
+        encoder_reading[m][c] = s
+
+        direction = encoder_direction(self.encoders[m], encoder_reading[m])
+        if direction == 0: 
+            self.get_logger().error(f"Invalid transition: {self.encoders[m]} --> {encoder_reading[m]}") 
+            return
+
+        self.running_count[m] += direction
+
+    def velocity_callback(self):
+        dx = self.running_count * RAD_PER_EDGE
+        self.x[:,0] += dx
+        self.x[:,1] = dx / 0.01
+
+        self.running_count = np.zeros((1,3), type=int)
+        self.publish_joint_state()
 
     def publish_joint_state(self):
         msg = JointState()
