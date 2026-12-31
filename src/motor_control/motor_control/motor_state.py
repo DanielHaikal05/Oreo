@@ -172,8 +172,8 @@ class Motor_state(Node):
         self.running_count[m] += direction
 
     def velocity_callback(self):
-        self.t = np.concatenate((self.t[:,1:], monotonic()), axis =1)
-        dt = self.t[:,-1] - self.t[:,-2]
+        self.t = np.concatenate((self.t[:,1:], [[monotonic()]]), axis =1)
+        dt = self.t[0,-1] - self.t[0,-2]
 
         dx = self.running_count * RAD_PER_EDGE
         self.x[:,0] += dx
