@@ -38,7 +38,6 @@ def encoder_direction(seq1, seq2):
 class Motor_state(Node):
     def __init__(self):
         super().__init__('motor_state')
-        self.timeout_timer = self.create_timer(1, self.detect_timeout)
         self.pub_timer = self.create_timer(0.01, self.velocity_callback)
         self.pub = self.create_publisher(JointState, '/joint_state', 10)
         self.edge_pub = self.create_publisher(Float32MultiArray, '/edge_counts', 10)
@@ -58,7 +57,7 @@ class Motor_state(Node):
         self.edges = np.zeros((3,25), dtype=int)
         self.running_count = np.zeros((3,), dtype=int)
         
-        self.t = np.ones((1,25), dtype=object) * monotonic()
+        self.t = np.full((1, 25), monotonic(), dtype=float)
 
 
         e11.when_activated   = lambda: self.update_counts(0, 0, 1)
